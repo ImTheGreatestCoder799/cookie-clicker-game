@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cookie Clicker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <section class="cookie-panel" aria-labelledby="cookie-count">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark">C</span>
+            <span>COOKIE LAB</span>
+          </div>
+          <button class="icon-button" id="reset-button" type="button" aria-label="Reset game" title="Reset game">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 1 1-2.3-5.7L20 7.6M20 3v4.6h-4.6" /></svg>
+          </button>
+        </header>
+
+        <div class="score-area">
+          <p class="eyebrow">Cookies baked</p>
+          <h1 id="cookie-count">0</h1>
+          <p class="per-second"><span id="cps-count">0</span> per second</p>
+        </div>
+
+        <button id="cookie-button" class="cookie-button" type="button" aria-label="Bake cookies">
+          <span class="cookie">
+            <span class="chip chip-one"></span>
+            <span class="chip chip-two"></span>
+            <span class="chip chip-three"></span>
+            <span class="chip chip-four"></span>
+            <span class="chip chip-five"></span>
+            <span class="chip chip-six"></span>
+          </span>
+        </button>
+
+        <p class="click-power">+<span id="click-power">1</span> per click</p>
+      </section>
+
+      <aside class="shop-panel" aria-label="Upgrade shop">
+        <div class="shop-heading">
+          <div>
+            <p class="eyebrow">Build your bakery</p>
+            <h2>Upgrades</h2>
+          </div>
+          <span class="level-badge" id="level-badge">LV 1</span>
+        </div>
+
+        <div class="upgrade-list" id="upgrade-list"></div>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="game.js"></script>
+  </body>
+</html>
