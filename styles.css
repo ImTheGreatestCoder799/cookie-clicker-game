@@ -73,6 +73,22 @@ button { font: inherit; }
   letter-spacing: .16em;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.music-button {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.music-button[aria-pressed="false"] {
+  color: #b7aca0;
+  background: #f1ede6;
+}
+
 .brand-mark {
   width: 34px;
   height: 34px;
