@@ -215,7 +215,7 @@ els.resetButton.addEventListener("click", () => {
   showToast("Progress reset");
 });
 
-loadGame();
+localStorage.removeItem("cookieLabSave");
 buildShop();
 
 let lastTick = performance.now();
