@@ -31,42 +31,111 @@ const els = {
   upgradeList: document.querySelector("#upgrade-list"),
   levelBadge: document.querySelector("#level-badge"),
   toast: document.querySelector("#toast"),
-  resetButton: document.querySelector("#reset-button")
+  resetButton: document.querySelector("#reset-button"),
+  musicToggle: document.querySelector("#music-toggle")
 };
 
 let audioContext;
+let musicTimer;
+let musicStep = 0;
+let musicEnabled = true;
+let musicGain;
+
+function getAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  audioContext ??= new AudioContextClass();
+  if (audioContext.state === "suspended") void audioContext.resume();
+  return audioContext;
+}
+
+function playTone(frequency, duration, volume, type = "sine") {
+  const context = getAudioContext();
+  if (!context) return;
+
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  const start = context.currentTime;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(volume, start + 0.025);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(envelope);
+  envelope.connect(musicGain || context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.02);
+}
+
+function playMusicStep() {
+  const melody = [392, 330, 349, 392, 440, 392, 330, 294, 330, 392, 440, 523, 494, 440, 392, 330];
+  if (musicStep % 4 !== 3) playTone(melody[musicStep % melody.length], 0.32, 0.09, "sine");
+  if (musicStep % 4 === 0) {
+    const bass = [130.81, 146.83, 110, 130.81][Math.floor(musicStep / 4) % 4];
+    playTone(bass, 0.72, 0.055, "triangle");
+  }
+  musicStep += 1;
+}
+
+function startMusic() {
+  const context = getAudioContext();
+  if (!context || !musicEnabled || musicTimer) return;
+  musicGain = context.createGain();
+  musicGain.gain.setValueAtTime(0.0001, context.currentTime);
+  musicGain.gain.exponentialRampToValueAtTime(0.32, context.currentTime + 0.8);
+  musicGain.connect(context.destination);
+  playMusicStep();
+  musicTimer = setInterval(playMusicStep, 420);
+}
+
+function setMusicEnabled(enabled) {
+  musicEnabled = enabled;
+  els.musicToggle.setAttribute("aria-pressed", String(enabled));
+  els.musicToggle.setAttribute("aria-label", enabled ? "Turn music off" : "Turn music on");
+  els.musicToggle.title = enabled ? "Turn music off" : "Turn music on";
+  if (enabled) {
+    startMusic();
+  } else {
+    clearInterval(musicTimer);
+    musicTimer = undefined;
+    if (musicGain && audioContext) {
+      musicGain.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.04);
+      musicGain = undefined;
+    }
+  }
+}
 
 function playCrunchSound() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
-
-  audioContext ??= new AudioContextClass();
-  if (audioContext.state === "suspended") audioContext.resume();
+  const context = getAudioContext();
+  if (!context) return;
+  startMusic();
 
   const duration = 0.14;
-  const frameCount = Math.floor(audioContext.sampleRate * duration);
-  const buffer = audioContext.createBuffer(1, frameCount, audioContext.sampleRate);
+  const frameCount = Math.floor(context.sampleRate * duration);
+  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < frameCount; i += 1) {
     const fade = 1 - i / frameCount;
     samples[i] = (Math.random() * 2 - 1) * fade * fade;
   }
 
-  const now = audioContext.currentTime;
-  const noise = audioContext.createBufferSource();
-  const filter = audioContext.createBiquadFilter();
-  const volume = audioContext.createGain();
+  const now = context.currentTime;
+  const noise = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const volume = context.createGain();
   noise.buffer = buffer;
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(950, now);
-  filter.Q.setValueAtTime(0.8, now);
-  volume.gain.setValueAtTime(0.16, now);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1500, now);
+  filter.Q.setValueAtTime(0.7, now);
+  volume.gain.setValueAtTime(0.22, now);
   volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
   noise.connect(filter);
   filter.connect(volume);
-  volume.connect(audioContext.destination);
+  volume.connect(context.destination);
   noise.start(now);
   noise.stop(now + duration);
+
+  playTone(190 + Math.random() * 70, 0.07, 0.11, "triangle");
 }
 
 function formatNumber(value) {
@@ -202,6 +271,8 @@ els.cookieButton.addEventListener("click", event => {
   saveGame();
   render();
 });
+
+els.musicToggle.addEventListener("click", () => setMusicEnabled(!musicEnabled));
 
 els.resetButton.addEventListener("click", () => {
   if (!confirm("Reset all cookies and upgrades?")) return;
