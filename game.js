@@ -34,6 +34,41 @@ const els = {
   resetButton: document.querySelector("#reset-button")
 };
 
+let audioContext;
+
+function playCrunchSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  audioContext ??= new AudioContextClass();
+  if (audioContext.state === "suspended") audioContext.resume();
+
+  const duration = 0.14;
+  const frameCount = Math.floor(audioContext.sampleRate * duration);
+  const buffer = audioContext.createBuffer(1, frameCount, audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < frameCount; i += 1) {
+    const fade = 1 - i / frameCount;
+    samples[i] = (Math.random() * 2 - 1) * fade * fade;
+  }
+
+  const now = audioContext.currentTime;
+  const noise = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const volume = audioContext.createGain();
+  noise.buffer = buffer;
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(950, now);
+  filter.Q.setValueAtTime(0.8, now);
+  volume.gain.setValueAtTime(0.16, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  noise.connect(filter);
+  filter.connect(volume);
+  volume.connect(audioContext.destination);
+  noise.start(now);
+  noise.stop(now + duration);
+}
+
 function formatNumber(value) {
   if (value < 1000) return Math.floor(value).toLocaleString();
   if (value < 1e6) return `${(value / 1e3).toFixed(value < 10e3 ? 1 : 0)}K`;
@@ -158,6 +193,7 @@ function showToast(message) {
 }
 
 els.cookieButton.addEventListener("click", event => {
+  playCrunchSound();
   state.cookies += state.clickPower;
   state.totalCookies += state.clickPower;
   els.cookieButton.classList.add("pressed");
