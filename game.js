@@ -40,9 +40,6 @@ let musicTimer;
 let musicStep = 0;
 let musicEnabled = true;
 let musicGain;
-const crunchSound = new Audio("assets/crunch.mp3");
-crunchSound.preload = "auto";
-crunchSound.volume = 0.8;
 
 function getAudioContext() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -123,10 +120,36 @@ document.addEventListener("pointerdown", () => {
 }, { once: true });
 
 function playCrunchSound() {
+  const context = getAudioContext();
+  if (!context) return;
   startMusic();
-  crunchSound.currentTime = 0;
-  const playback = crunchSound.play();
-  if (playback) playback.catch(error => console.error("Could not play cookie crunch sound", error));
+
+  const duration = 0.14;
+  const frameCount = Math.floor(context.sampleRate * duration);
+  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < frameCount; i += 1) {
+    const fade = 1 - i / frameCount;
+    samples[i] = (Math.random() * 2 - 1) * fade * fade;
+  }
+
+  const now = context.currentTime;
+  const noise = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const volume = context.createGain();
+  noise.buffer = buffer;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1500, now);
+  filter.Q.setValueAtTime(0.7, now);
+  volume.gain.setValueAtTime(0.22, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  noise.connect(filter);
+  filter.connect(volume);
+  volume.connect(context.destination);
+  noise.start(now);
+  noise.stop(now + duration);
+
+  playTone(190 + Math.random() * 70, 0.07, 0.11, "triangle");
 }
 
 function formatNumber(value) {
