@@ -68,21 +68,21 @@ function playTone(frequency, duration, volume, type = "sine") {
 }
 
 function playMusicStep() {
-  const melody = [392, 330, 349, 392, 440, 392, 330, 294, 330, 392, 440, 523, 494, 440, 392, 330];
+  const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 698.46, 880, 1174.66, 880, 698.46, 659.25, 783.99, 987.77, 1318.51];
   const chords = [
     [261.63, 329.63, 392],
-    [174.61, 220, 261.63],
+    [196, 246.94, 293.66],
     [220, 261.63, 329.63],
-    [196, 246.94, 293.66]
+    [174.61, 220, 261.63]
   ];
   if (musicStep % 4 === 0) {
     chords[Math.floor(musicStep / 4) % chords.length]
-      .forEach(note => playTone(note, 1.55, 0.035, "sine"));
+      .forEach(note => playTone(note, 0.72, 0.018, "square"));
   }
-  if (musicStep % 4 !== 3) playTone(melody[musicStep % melody.length], 0.32, 0.16, "sine");
+  if (musicStep % 4 !== 3) playTone(melody[musicStep % melody.length], 0.17, 0.055, "square");
   if (musicStep % 4 === 0) {
-    const bass = [130.81, 146.83, 110, 130.81][Math.floor(musicStep / 4) % 4];
-    playTone(bass, 0.72, 0.08, "triangle");
+    const bass = [130.81, 98, 110, 87.31][Math.floor(musicStep / 4) % 4];
+    playTone(bass, 0.32, 0.07, "triangle");
   }
   musicStep += 1;
 }
@@ -95,7 +95,7 @@ function startMusic() {
   musicGain.gain.exponentialRampToValueAtTime(0.5, context.currentTime + 0.8);
   musicGain.connect(context.destination);
   playMusicStep();
-  musicTimer = setInterval(playMusicStep, 420);
+  musicTimer = setInterval(playMusicStep, 210);
 }
 
 function setMusicEnabled(enabled) {
