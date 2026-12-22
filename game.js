@@ -69,10 +69,20 @@ function playTone(frequency, duration, volume, type = "sine") {
 
 function playMusicStep() {
   const melody = [392, 330, 349, 392, 440, 392, 330, 294, 330, 392, 440, 523, 494, 440, 392, 330];
-  if (musicStep % 4 !== 3) playTone(melody[musicStep % melody.length], 0.32, 0.09, "sine");
+  const chords = [
+    [261.63, 329.63, 392],
+    [174.61, 220, 261.63],
+    [220, 261.63, 329.63],
+    [196, 246.94, 293.66]
+  ];
+  if (musicStep % 4 === 0) {
+    chords[Math.floor(musicStep / 4) % chords.length]
+      .forEach(note => playTone(note, 1.55, 0.035, "sine"));
+  }
+  if (musicStep % 4 !== 3) playTone(melody[musicStep % melody.length], 0.32, 0.16, "sine");
   if (musicStep % 4 === 0) {
     const bass = [130.81, 146.83, 110, 130.81][Math.floor(musicStep / 4) % 4];
-    playTone(bass, 0.72, 0.055, "triangle");
+    playTone(bass, 0.72, 0.08, "triangle");
   }
   musicStep += 1;
 }
@@ -82,7 +92,7 @@ function startMusic() {
   if (!context || !musicEnabled || musicTimer) return;
   musicGain = context.createGain();
   musicGain.gain.setValueAtTime(0.0001, context.currentTime);
-  musicGain.gain.exponentialRampToValueAtTime(0.32, context.currentTime + 0.8);
+  musicGain.gain.exponentialRampToValueAtTime(0.5, context.currentTime + 0.8);
   musicGain.connect(context.destination);
   playMusicStep();
   musicTimer = setInterval(playMusicStep, 420);
@@ -104,6 +114,10 @@ function setMusicEnabled(enabled) {
     }
   }
 }
+
+document.addEventListener("pointerdown", () => {
+  if (musicEnabled) startMusic();
+}, { once: true });
 
 function playCrunchSound() {
   const context = getAudioContext();
